@@ -9,6 +9,8 @@ const {
   applyExpansions,
   expandOnBoundary,
   expandInRange,
+  OUTPUT_FORMAT_MARKDOWN,
+  OUTPUT_FORMAT_URL,
 } = RefExpander;
 
 const OWNER = 'octo-org';
@@ -86,7 +88,7 @@ describe('findReferenceMatches — skip zones', () => {
   });
 
   it('running expansion twice is a no-op the second time', () => {
-    const first = expandInRange('fixes #1234', 0, OWNER, REPO);
+    const first = expandInRange('fixes #1234', 0, OWNER, REPO, OUTPUT_FORMAT_MARKDOWN);
     expect(first.changed).toBe(true);
     const second = expandInRange(first.text, 0, OWNER, REPO);
     expect(second.changed).toBe(false);
@@ -137,6 +139,24 @@ describe('expandOnBoundary — auto-expand while typing', () => {
     const text = 'see other-owner/other-repo#7 ';
     const result = expandOnBoundary(text, text.length, OWNER, REPO);
     expect(result.text).toBe(`see [other-owner/other-repo#7](${buildIssueUrl('other-owner', 'other-repo', '7')}) `);
+  });
+
+  it('replaces every supported reference form with a raw URL in URL mode', () => {
+    for (const [reference, owner, repo, number] of [
+      ['#7', OWNER, REPO, '7'],
+      ['GH-8', OWNER, REPO, '8'],
+      ['other-owner/other-repo#9', 'other-owner', 'other-repo', '9'],
+    ]) {
+      const text = `${reference} `;
+      const result = expandOnBoundary(
+        text,
+        text.length,
+        OWNER,
+        REPO,
+        OUTPUT_FORMAT_URL
+      );
+      expect(result.text).toBe(`${buildIssueUrl(owner, repo, number)} `);
+    }
   });
 
   it('does not trigger when the char before the boundary is not a bare ref', () => {
@@ -210,7 +230,15 @@ describe('expandInRange — paste / keyboard shortcut', () => {
     const text = '#1 and #2 and #3';
     const rangeStart = text.indexOf('#2');
     const rangeEnd = text.length;
-    const result = expandInRange(text, rangeEnd, OWNER, REPO, rangeStart, rangeEnd);
+    const result = expandInRange(
+      text,
+      rangeEnd,
+      OWNER,
+      REPO,
+      OUTPUT_FORMAT_MARKDOWN,
+      rangeStart,
+      rangeEnd
+    );
     expect(result.count).toBe(2);
     expect(result.text.startsWith('#1 and')).toBe(true);
   });
@@ -253,7 +281,24 @@ describe('applyExpansions — low level cursor math', () => {
 describe('computeExpansions', () => {
   it('restricts expansions to the given range', () => {
     const text = '#1 #2 #3';
-    const expansions = computeExpansions(text, OWNER, REPO, 3, text.length);
+    const expansions = computeExpansions(
+      text,
+      OWNER,
+      REPO,
+      OUTPUT_FORMAT_MARKDOWN,
+      3,
+      text.length
+    );
     expect(expansions.map((e) => text.slice(e.start, e.end))).toEqual(['#2', '#3']);
+  });
+
+  it('builds raw URL replacements when requested', () => {
+    const text = '#1 GH-2 other/repo#3';
+    const expansions = computeExpansions(text, OWNER, REPO, OUTPUT_FORMAT_URL);
+    expect(expansions.map((expansion) => expansion.replacement)).toEqual([
+      buildIssueUrl(OWNER, REPO, '1'),
+      buildIssueUrl(OWNER, REPO, '2'),
+      buildIssueUrl('other', 'repo', '3'),
+    ]);
   });
 });

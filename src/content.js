@@ -20,7 +20,8 @@
   'use strict';
 
   const api = typeof browser !== 'undefined' ? browser : chrome;
-  const STORAGE_KEY = 'autoExpandEnabled';
+  const AUTO_EXPAND_STORAGE_KEY = 'autoExpandEnabled';
+  const OUTPUT_FORMAT_STORAGE_KEY = 'outputFormat';
 
   // Plain numeric nodeType constants instead of Node.ELEMENT_NODE/DOCUMENT_NODE
   // — functionally identical (they're fixed per the DOM spec), but avoids any
@@ -103,12 +104,19 @@
   ]);
 
   let autoExpandEnabled = true; // sensible default until storage resolves
+  let outputFormat = RefExpander.OUTPUT_FORMAT_MARKDOWN;
 
-  function loadSetting() {
+  function loadSettings() {
     try {
-      Promise.resolve(api.storage.sync.get({ [STORAGE_KEY]: true }))
+      Promise.resolve(api.storage.sync.get({
+        [AUTO_EXPAND_STORAGE_KEY]: true,
+        [OUTPUT_FORMAT_STORAGE_KEY]: RefExpander.OUTPUT_FORMAT_MARKDOWN,
+      }))
         .then((result) => {
-          autoExpandEnabled = result[STORAGE_KEY];
+          autoExpandEnabled = result[AUTO_EXPAND_STORAGE_KEY];
+          outputFormat = result[OUTPUT_FORMAT_STORAGE_KEY] === RefExpander.OUTPUT_FORMAT_URL
+            ? RefExpander.OUTPUT_FORMAT_URL
+            : RefExpander.OUTPUT_FORMAT_MARKDOWN;
           refreshAllHoverAffordances();
         })
         .catch(() => {});
@@ -116,14 +124,20 @@
       // storage API unavailable (shouldn't happen with the "storage" permission) — keep default.
     }
   }
-  loadSetting();
+  loadSettings();
 
   if (api.storage && api.storage.onChanged) {
     api.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'sync' && changes[STORAGE_KEY]) {
-        autoExpandEnabled = changes[STORAGE_KEY].newValue;
-        refreshAllHoverAffordances();
+      if (areaName !== 'sync') return;
+      if (changes[AUTO_EXPAND_STORAGE_KEY]) {
+        autoExpandEnabled = changes[AUTO_EXPAND_STORAGE_KEY].newValue;
       }
+      if (changes[OUTPUT_FORMAT_STORAGE_KEY]) {
+        outputFormat = changes[OUTPUT_FORMAT_STORAGE_KEY].newValue === RefExpander.OUTPUT_FORMAT_URL
+          ? RefExpander.OUTPUT_FORMAT_URL
+          : RefExpander.OUTPUT_FORMAT_MARKDOWN;
+      }
+      refreshAllHoverAffordances();
     });
   }
 
@@ -172,8 +186,20 @@
     if (!repo) return;
 
     const result = fullScan
-      ? RefExpander.expandInRange(textarea.value, textarea.selectionStart, repo.owner, repo.repo)
-      : RefExpander.expandOnBoundary(textarea.value, textarea.selectionStart, repo.owner, repo.repo);
+      ? RefExpander.expandInRange(
+          textarea.value,
+          textarea.selectionStart,
+          repo.owner,
+          repo.repo,
+          outputFormat
+        )
+      : RefExpander.expandOnBoundary(
+          textarea.value,
+          textarea.selectionStart,
+          repo.owner,
+          repo.repo,
+          outputFormat
+        );
 
     if (result.changed) setTextareaValue(textarea, result.text, result.cursor);
   }
@@ -223,6 +249,7 @@
       textarea.selectionEnd,
       repo.owner,
       repo.repo,
+      outputFormat,
       rangeStart,
       rangeEnd
     );
@@ -363,6 +390,7 @@
       textarea.selectionStart,
       repo.owner,
       repo.repo,
+      outputFormat,
       match.start,
       match.end
     );

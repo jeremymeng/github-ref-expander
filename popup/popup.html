@@ -16,12 +16,30 @@
     <input type="checkbox" id="auto-expand-toggle" />
   </label>
 
+  <fieldset class="output-format">
+    <legend>Replacement format</legend>
+    <label>
+      <input type="radio" name="output-format" value="markdown" checked />
+      <span>
+        Labeled Markdown link
+        <code>[#1234](https://github.com/owner/repo/issues/1234)</code>
+      </span>
+    </label>
+    <label>
+      <input type="radio" name="output-format" value="url" />
+      <span>
+        Raw URL
+        <code>https://github.com/owner/repo/issues/1234</code>
+      </span>
+    </label>
+  </fieldset>
+
   <p class="explanation">
     Rewrites bare references like <code>#1234</code>, <code>owner/repo#1234</code>,
-    or <code>GH-1234</code> typed into GitHub comment/description boxes into a
-    fully-qualified permalink (<code>[#1234](https://github.com/owner/repo/issues/1234)</code>),
-    so the link keeps working even if the issue is transferred to another repo
-    or the text is copied elsewhere.
+    or <code>GH-1234</code> typed into GitHub comment/description boxes using
+    the selected fully-qualified permalink format, so the link keeps working
+    even if the issue is transferred to another repo or the text is copied
+    elsewhere.
   </p>
 
   <p class="explanation">

@@ -34,9 +34,16 @@ references —
 #1234  →  [#1234](https://github.com/owner/repo/issues/1234)
 ```
 
-The visible label stays exactly what you typed (`#1234`, `owner/repo#1234`,
-or `GH-1234`), only the underlying Markdown target changes, so the rendered
-comment looks identical but the link is now permanent. The generated target
+The toolbar popup lets you choose between a labeled Markdown link (the default)
+and replacing the reference with the raw URL:
+
+```
+#1234  →  https://github.com/owner/repo/issues/1234
+```
+
+In labeled-link mode, the visible label stays exactly what you typed (`#1234`,
+`owner/repo#1234`, or `GH-1234`), so the rendered comment looks identical but
+the link is now permanent. The generated target
 always uses GitHub's shared `/issues/N` entry point. It works for both resource
 types: an issue opens directly, while a pull request is redirected by GitHub to
 its canonical `/pull/N` URL. For example,
@@ -62,8 +69,8 @@ link is never re-converted.
 4. **Hover chip (when auto-expand is off)** — a small **⚲** button appears
    next to a detected reference; click it to expand just that one.
 
-Toggle "Auto-expand while typing" from the extension's toolbar popup. The
-setting is stored with `chrome.storage.sync`.
+Toggle "Auto-expand while typing" and choose the replacement format from the
+extension's toolbar popup. Both settings are stored with `chrome.storage.sync`.
 
 ## Install
 

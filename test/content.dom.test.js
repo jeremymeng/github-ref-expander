@@ -43,7 +43,12 @@ describe('content script — DOM wiring (github.com integration)', () => {
     globalThis.RefExpander = RefExpanderModule;
     globalThis.chrome = {
       storage: {
-        sync: { get: () => Promise.resolve({ autoExpandEnabled: true }) },
+        sync: {
+          get: () => Promise.resolve({
+            autoExpandEnabled: true,
+            outputFormat: RefExpanderModule.OUTPUT_FORMAT_MARKDOWN,
+          }),
+        },
         onChanged: { addListener: () => {} },
       },
     };

@@ -36,6 +36,8 @@
   // Existing markdown links (and image links, the leading "!" just sits outside
   // the matched range harmlessly): [label](url)
   const LINK_REGEX = /\[[^\]\n]*\]\([^)\n]*\)/g;
+  const OUTPUT_FORMAT_MARKDOWN = 'markdown';
+  const OUTPUT_FORMAT_URL = 'url';
 
   /**
    * Finds ranges in `text` that should never be touched: fenced code blocks
@@ -133,27 +135,30 @@
   }
 
   /**
-   * Builds the `[label](url)` replacement for a single match. The label is
-   * always the exact text the user typed (case and form preserved), so a
-   * cross-repo ref keeps showing "owner/repo#1234" and a bare ref keeps
-   * showing "#1234" — only the raw Markdown target changes.
+   * Builds either a `[label](url)` Markdown link or a raw URL for one match.
+   * In Markdown mode the label is always the exact text the user typed.
    */
-  function buildReplacement(match, currentOwner, currentRepo) {
+  function buildReplacement(match, currentOwner, currentRepo, outputFormat) {
     const owner = match.type === 'cross' ? match.owner : currentOwner;
     const repo = match.type === 'cross' ? match.repo : currentRepo;
-    return `[${match.text}](${buildIssueUrl(owner, repo, match.number)})`;
+    const url = buildIssueUrl(owner, repo, match.number);
+    return outputFormat === OUTPUT_FORMAT_URL ? url : `[${match.text}](${url})`;
   }
 
   /**
    * Computes the list of {start, end, replacement} expansions for every match
    * fully contained within [rangeStart, rangeEnd).
    */
-  function computeExpansions(text, currentOwner, currentRepo, rangeStart, rangeEnd) {
+  function computeExpansions(text, currentOwner, currentRepo, outputFormat, rangeStart, rangeEnd) {
     const start = rangeStart === undefined ? 0 : rangeStart;
     const end = rangeEnd === undefined ? text.length : rangeEnd;
     return findReferenceMatches(text)
       .filter((m) => m.start >= start && m.end <= end)
-      .map((m) => ({ start: m.start, end: m.end, replacement: buildReplacement(m, currentOwner, currentRepo) }));
+      .map((m) => ({
+        start: m.start,
+        end: m.end,
+        replacement: buildReplacement(m, currentOwner, currentRepo, outputFormat),
+      }));
   }
 
   /**
@@ -194,14 +199,14 @@
    * typed (at index cursor-1) completes a bare reference — i.e. it's a
    * non-word boundary character right after a match. No-op otherwise.
    */
-  function expandOnBoundary(text, cursor, currentOwner, currentRepo) {
+  function expandOnBoundary(text, cursor, currentOwner, currentRepo, outputFormat) {
     const noop = { text, cursor, changed: false };
     if (!cursor || cursor <= 0) return noop;
     const justTyped = text[cursor - 1];
     if (justTyped === undefined || /\w/.test(justTyped)) return noop;
     const match = findReferenceMatches(text).find((m) => m.end === cursor - 1);
     if (!match) return noop;
-    const replacement = buildReplacement(match, currentOwner, currentRepo);
+    const replacement = buildReplacement(match, currentOwner, currentRepo, outputFormat);
     const applied = applyExpansions(text, [{ start: match.start, end: match.end, replacement }], cursor);
     return { text: applied.text, cursor: applied.cursor, changed: true };
   }
@@ -211,8 +216,15 @@
    * (defaults to the whole text). Used for paste handling, the keyboard
    * shortcut, and "expand selection".
    */
-  function expandInRange(text, cursor, currentOwner, currentRepo, rangeStart, rangeEnd) {
-    const expansions = computeExpansions(text, currentOwner, currentRepo, rangeStart, rangeEnd);
+  function expandInRange(text, cursor, currentOwner, currentRepo, outputFormat, rangeStart, rangeEnd) {
+    const expansions = computeExpansions(
+      text,
+      currentOwner,
+      currentRepo,
+      outputFormat,
+      rangeStart,
+      rangeEnd
+    );
     if (!expansions.length) return { text, cursor, changed: false, count: 0 };
     const applied = applyExpansions(text, expansions, cursor);
     return { text: applied.text, cursor: applied.cursor, changed: true, count: expansions.length };
@@ -223,6 +235,8 @@
     findReferenceMatches,
     buildIssueUrl,
     buildReplacement,
+    OUTPUT_FORMAT_MARKDOWN,
+    OUTPUT_FORMAT_URL,
     computeExpansions,
     applyExpansions,
     expandOnBoundary,
