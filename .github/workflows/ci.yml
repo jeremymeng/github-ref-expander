@@ -3,7 +3,7 @@ name: CI
 # Runs the test/lint validation on every pull request and every push to
 # master. A push of a version tag (v1.2.3-style) additionally runs the
 # same validation, then packages and releases the extension — see the
-# `release` job below and README.md's "Release procedure" section.
+# `release` job below and DEVELOPER.md's "Release procedure" section.
 on:
   pull_request:
   push:

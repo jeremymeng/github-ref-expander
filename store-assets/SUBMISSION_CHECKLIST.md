@@ -9,7 +9,8 @@ access, payment methods, and an account — none of it can be scripted.
 
 - [ ] Run `npm run package` once more to produce fresh zips for the
       current `version` in `manifest.json`/`package.json` (bump the
-      version first if this isn't the first submission).
+      version first if this isn't the first submission). Replace `X.Y.Z`
+      in the filenames below with that version.
 - [ ] Skim `store-assets/screenshots/` — the two "before/after" comment-box
       screenshots are generated from the real expansion logic, but give
       them a quick human look before uploading (crop/resize per store if
@@ -21,7 +22,7 @@ access, payment methods, and an account — none of it can be scripted.
 
 1. [ ] One-time $5 developer registration fee, if this Google account
        hasn't registered as a Chrome Web Store developer before.
-2. [ ] "New item" → upload `dist/github-ref-expander-chrome-v1.0.0.zip`.
+2. [ ] "New item" → upload `dist/github-ref-expander-chrome-vX.Y.Z.zip`.
 3. [ ] Paste from `store-assets/LISTING.md`:
        - Short description (single-purpose summary field)
        - Detailed description
@@ -48,7 +49,7 @@ access, payment methods, and an account — none of it can be scripted.
 2. [ ] "Submit a New Add-on" → choose "On this site" (listed, publicly
        discoverable) unless you specifically want a self-distributed/
        unlisted add-on.
-3. [ ] Upload `dist/github-ref-expander-firefox-v1.0.0.zip`.
+3. [ ] Upload `dist/github-ref-expander-firefox-vX.Y.Z.zip`.
        - `npm run lint:firefox` already ran Mozilla's own `web-ext lint`
          against this build and it reports 0 errors / 0 warnings, so it
          should pass AMO's automated validation cleanly.

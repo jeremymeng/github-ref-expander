@@ -1,6 +1,6 @@
 {
   "name": "github-ref-expander",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Browser extension that expands bare GitHub issue/PR references (#1234, owner/repo#1234, GH-1234) typed into github.com comment boxes into fully-qualified permalinks.",
   "scripts": {
